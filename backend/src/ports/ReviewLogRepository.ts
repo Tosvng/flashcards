@@ -4,6 +4,6 @@ export interface ReviewLogRepository {
   append(userId: number, entry: ReviewLogEntry): void;
   /** Attempts and passes grouped by the level the card was at when answered. */
   attemptsByLevel(userId: number): LevelAttempts[];
-  /** Cards missed at least `minMisses` times, most missed first. */
+  /** Cards still visible to the user, missed at least `minMisses` times, most missed first. */
   mostMissed(userId: number, limit: number, minMisses: number): MissedCard[];
 }

@@ -31,13 +31,15 @@ export class SqliteReviewLogRepository implements ReviewLogRepository {
       this.db
         .prepare(
           `SELECT flashcard_id, COUNT(*) AS attempts, SUM(1 - passed) AS misses
-           FROM review_log WHERE user_id = ?
+           FROM review_log
+           WHERE user_id = ?
+             AND flashcard_id IN (SELECT flashcard_id FROM flashcards WHERE owner_user_id IS NULL OR owner_user_id = ?)
            GROUP BY flashcard_id
            HAVING misses >= ?
            ORDER BY misses DESC, attempts ASC, flashcard_id
            LIMIT ?`,
         )
-        .all(userId, minMisses, limit) as Array<{ flashcard_id: number; attempts: number; misses: number }>
+        .all(userId, userId, minMisses, limit) as Array<{ flashcard_id: number; attempts: number; misses: number }>
     ).map((r) => ({ flashcardId: r.flashcard_id, attempts: r.attempts, misses: r.misses }));
   }
 }
