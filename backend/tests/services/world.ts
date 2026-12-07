@@ -9,6 +9,7 @@ import { FlashcardService } from '../../src/services/FlashcardService.js';
 import { NewCardIntroducer } from '../../src/services/NewCardIntroducer.js';
 import { ReviewService } from '../../src/services/ReviewService.js';
 import { SessionService } from '../../src/services/SessionService.js';
+import { StatsService } from '../../src/services/StatsService.js';
 import { TodayResolver } from '../../src/services/TodayResolver.js';
 import {
   FakeCardStateRepository, FakeFlashcardRepository, FakePasswordHasher, FakeReviewLogRepository,
@@ -40,12 +41,13 @@ export function buildWorld(cardCount = 0) {
   );
   const auth = new AuthService(users, settings, new FakePasswordHasher(), new FakeTokenService(), clock, uow);
   const flashcardService = new FlashcardService(flashcards);
+  const stats = new StatsService(sessions, cardStates, flashcards, log, todayResolver);
 
   for (let i = 1; i <= cardCount; i++) flashcards.addShared(`mot${i}`, `/mo${i}/`);
   settings.initialize(1, START, 'UTC');
 
   const world = {
-    clock, flashcards, cardStates, log, sessions, settings, users, deck, session, review, auth, flashcardService,
+    clock, flashcards, cardStates, log, sessions, settings, users, deck, session, review, auth, flashcardService, stats,
     /** Moves the clock to cycle day N (1-based) of user's cycle. */
     goToDay(n: number) { clock.date = addDays(START, n - 1); },
     /** Answers the first card of the current deck. */

@@ -8,6 +8,7 @@ import { DeckController } from './http/controllers/DeckController.js';
 import { FlashcardController } from './http/controllers/FlashcardController.js';
 import { ReviewController } from './http/controllers/ReviewController.js';
 import { SessionController } from './http/controllers/SessionController.js';
+import { StatsController } from './http/controllers/StatsController.js';
 import type { Controllers } from './http/routes.js';
 import { Argon2PasswordHasher } from './infrastructure/Argon2PasswordHasher.js';
 import { JwtTokenService } from './infrastructure/JwtTokenService.js';
@@ -29,6 +30,7 @@ import { FlashcardService } from './services/FlashcardService.js';
 import { NewCardIntroducer } from './services/NewCardIntroducer.js';
 import { ReviewService } from './services/ReviewService.js';
 import { SessionService } from './services/SessionService.js';
+import { StatsService } from './services/StatsService.js';
 import { TodayResolver } from './services/TodayResolver.js';
 
 export interface Container {
@@ -78,6 +80,7 @@ export function buildContainer(config: Config, overrides: Overrides = {}): Conta
       deck: new DeckController(deck),
       review: new ReviewController(reviewService),
       flashcard: new FlashcardController(new FlashcardService(flashcards)),
+      stats: new StatsController(new StatsService(sessions, cardStates, flashcards, reviewLog, todayResolver)),
     },
   };
 }

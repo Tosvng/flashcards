@@ -1,7 +1,7 @@
 import { ConflictError } from '../../src/domain/errors.js';
 import type {
   CardLevel, CardState, DailySession, Flashcard, IsoDate, Level, NewFlashcard,
-  ReviewLogEntry, UserSettings,
+  LevelAttempts, MissedCard, ReviewLogEntry, UserSettings,
 } from '../../src/domain/types.js';
 import type { CardStateRepository } from '../../src/ports/CardStateRepository.js';
 import type { Clock } from '../../src/ports/Clock.js';
@@ -77,6 +77,11 @@ export class FakeCardStateRepository implements CardStateRepository {
     return this.forUser(u).filter((s) => s.level === level).sort((a, b) => a.deckPosition - b.deckPosition);
   }
   countByLevel(u: number, level: Level): number { return this.listByLevel(u, level).length; }
+  countsByLevel(u: number): Map<CardLevel, number> {
+    const counts = new Map<CardLevel, number>();
+    for (const s of this.forUser(u)) counts.set(s.level, (counts.get(s.level) ?? 0) + 1);
+    return counts;
+  }
   get(u: number, f: number): CardState | null { return this.states.get(this.key(u, f)) ?? null; }
   save(u: number, f: number, level: CardLevel, reviewedOn: IsoDate): void {
     const s = this.get(u, f);
@@ -114,6 +119,31 @@ export class FakeCardStateRepository implements CardStateRepository {
 export class FakeReviewLogRepository implements ReviewLogRepository {
   entries: Array<{ userId: number; entry: ReviewLogEntry }> = [];
   append(userId: number, entry: ReviewLogEntry): void { this.entries.push({ userId, entry }); }
+  attemptsByLevel(userId: number): LevelAttempts[] {
+    const byLevel = new Map<CardLevel, LevelAttempts>();
+    for (const { userId: u, entry } of this.entries) {
+      if (u !== userId) continue;
+      const row = byLevel.get(entry.levelBefore) ?? { level: entry.levelBefore, attempts: 0, passes: 0 };
+      row.attempts++;
+      if (entry.passed) row.passes++;
+      byLevel.set(entry.levelBefore, row);
+    }
+    return [...byLevel.values()].sort((a, b) => a.level - b.level);
+  }
+  mostMissed(userId: number, limit: number, minMisses: number): MissedCard[] {
+    const byCard = new Map<number, MissedCard>();
+    for (const { userId: u, entry } of this.entries) {
+      if (u !== userId) continue;
+      const row = byCard.get(entry.flashcardId) ?? { flashcardId: entry.flashcardId, attempts: 0, misses: 0 };
+      row.attempts++;
+      if (!entry.passed) row.misses++;
+      byCard.set(entry.flashcardId, row);
+    }
+    return [...byCard.values()]
+      .filter((r) => r.misses >= minMisses)
+      .sort((a, b) => b.misses - a.misses || a.attempts - b.attempts || a.flashcardId - b.flashcardId)
+      .slice(0, limit);
+  }
 }
 
 export class FakeSessionRepository implements SessionRepository {
@@ -126,6 +156,12 @@ export class FakeSessionRepository implements SessionRepository {
       .map(([, s]) => s)
       .sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))[0];
     return found ? structuredClone(found) : null;
+  }
+  listCompletedDates(u: number): IsoDate[] {
+    return [...this.sessions.entries()]
+      .filter(([k, s]) => k.startsWith(`${u}:`) && s.status === 'complete')
+      .map(([, s]) => s.sessionDate)
+      .sort();
   }
   create(u: number, s: DailySession) { this.sessions.set(this.key(u, s.sessionDate), structuredClone(s)); }
   update(u: number, s: DailySession) { this.sessions.set(this.key(u, s.sessionDate), structuredClone(s)); }

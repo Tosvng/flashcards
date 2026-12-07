@@ -246,3 +246,24 @@ describe('editing words', () => {
     expect((await request(app).get('/api/flashcards').set(auth(other))).body).toEqual([]);
   });
 });
+
+describe('stats', () => {
+  it('requires auth and reflects a completed day', async () => {
+    expect((await request(app).get('/api/stats')).status).toBe(401);
+    const token = await register();
+
+    const empty = await request(app).get('/api/stats').set(auth(token));
+    expect(empty.status).toBe(200);
+    expect(empty.body).toMatchObject({ today: '2026-01-01', streak: { current: 0, longest: 0, daysCompleted: 0 }, hardestWords: [] });
+    expect(empty.body.levels).toHaveLength(7);
+
+    await request(app).post('/api/session/start').set(auth(token)).send({});
+    await passDeck(token);
+
+    const done = await request(app).get('/api/stats').set(auth(token));
+    expect(done.body.streak).toEqual({ current: 1, longest: 1, daysCompleted: 1 });
+    expect(done.body.calendar).toEqual({ from: '2025-10-10', to: '2026-01-01', completedDates: ['2026-01-01'] });
+    expect(done.body.levels[0]).toMatchObject({ level: 1, cards: 0, attempts: 10, passes: 10, retention: 1 });
+    expect(done.body.levels[1]).toMatchObject({ level: 2, cards: 10, attempts: 0, retention: null });
+  });
+});

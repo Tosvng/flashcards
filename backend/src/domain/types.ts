@@ -70,3 +70,16 @@ export interface ReviewLogEntry {
   passed: boolean;
   attemptedAt: string;
 }
+
+/** How often a card answered at `level` was passed, across all of a user's reviews. */
+export interface LevelAttempts {
+  level: CardLevel;
+  attempts: number;
+  passes: number;
+}
+
+export interface MissedCard {
+  flashcardId: number;
+  attempts: number;
+  misses: number;
+}

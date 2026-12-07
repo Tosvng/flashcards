@@ -4,6 +4,8 @@ export interface CardStateRepository {
   /** Cards in a level, ordered by deck position. */
   listByLevel(userId: number, level: Level): CardState[];
   countByLevel(userId: number, level: Level): number;
+  /** Number of cards at each level, including Completed (8). Levels with no cards are absent. */
+  countsByLevel(userId: number): Map<CardLevel, number>;
   get(userId: number, flashcardId: number): CardState | null;
   /** Updates level and review date of an existing card. */
   save(userId: number, flashcardId: number, level: CardLevel, reviewedOn: IsoDate): void;

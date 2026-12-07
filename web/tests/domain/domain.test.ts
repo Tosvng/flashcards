@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { calendarCells } from '../../src/domain/calendarGrid';
 import { backspaceSlots, compareLetters, emptySlots, isComplete, slotsToText, writeSlots } from '../../src/domain/letterSlots';
 import { initialReviewState, reviewReducer, spellingOf, type ReviewEvent, type ReviewState } from '../../src/domain/reviewFlow';
 import { levelsLabel, resultMessage, sessionHeadline } from '../../src/domain/sessionLabels';
@@ -165,5 +166,27 @@ describe('compareLetters', () => {
 
   it('treats a matching word as all right', () => {
     expect(compareLetters(['c', 'h', 'a', 't'], 'Chat').every((m) => m.status === 'right')).toBe(true);
+  });
+});
+
+describe('calendarCells', () => {
+  it('pads the first week so weekdays line up (Monday first)', () => {
+    // 2026-01-07 is a Wednesday: two pad cells (Mon, Tue) come first.
+    const cells = calendarCells('2026-01-07', '2026-01-09', []);
+    expect(cells.map((c) => c.state)).toEqual(['pad', 'pad', 'open', 'open', 'today']);
+  });
+
+  it('marks completed days, including today when it is done', () => {
+    const cells = calendarCells('2026-01-05', '2026-01-07', ['2026-01-05', '2026-01-07']);
+    expect(cells).toEqual([
+      { date: '2026-01-05', state: 'done' },
+      { date: '2026-01-06', state: 'open' },
+      { date: '2026-01-07', state: 'done' },
+    ]);
+  });
+
+  it('covers an 84-day window across a year boundary', () => {
+    const cells = calendarCells('2025-10-10', '2026-01-01', []);
+    expect(cells.filter((c) => c.state !== 'pad')).toHaveLength(84);
   });
 });

@@ -11,13 +11,14 @@ import { LoginScreen } from '../../src/presentation/screens/LoginScreen';
 import { RegisterScreen } from '../../src/presentation/screens/RegisterScreen';
 import { ReviewScreen } from '../../src/presentation/screens/ReviewScreen';
 import { SessionCompleteScreen } from '../../src/presentation/screens/SessionCompleteScreen';
+import { StatsScreen } from '../../src/presentation/screens/StatsScreen';
 import { TodayScreen } from '../../src/presentation/screens/TodayScreen';
-import { FakeBackend, createFakeServices, makeWrapper, summary, type FakeServices } from '../fakes';
+import { FakeBackend, createFakeServices, emptyStats, makeWrapper, summary, type FakeServices } from '../fakes';
 
 /** Renders a screen at its route, with marker pages for the routes it may navigate to. */
 function renderAt(path: string, ui: React.ReactElement, services: FakeServices, options: { auth?: boolean } = {}) {
   const { wrapper } = makeWrapper(services, { auth: options.auth ?? true, route: path });
-  const markers = ['/', '/review', '/done', '/add', '/login', '/register'].filter((p) => p !== path);
+  const markers = ['/', '/review', '/done', '/add', '/login', '/register', '/progress'].filter((p) => p !== path);
   return render(
     <Routes>
       <Route path={path} element={ui} />
@@ -60,6 +61,12 @@ describe('TodayScreen', () => {
     await user.click(screen.getByRole('checkbox', { name: "Skip today's new cards" }));
     await user.click(screen.getByRole('button', { name: 'Start review' }));
     await waitFor(() => expect(services.session.start).toHaveBeenCalledWith(true));
+  });
+
+  it('links to the progress page', async () => {
+    open(createFakeServices());
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'See your progress' }));
+    expect(await screen.findByText('PAGE /progress')).toBeInTheDocument();
   });
 
   it('continues an in-progress session without starting a new one', async () => {
@@ -457,5 +464,50 @@ describe('route guards (AppRoutes)', () => {
     services.signal.notify();
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(await services.tokenStore.get()).toBeNull();
+  });
+});
+
+describe('StatsScreen', () => {
+  const open = (services: FakeServices) => renderAt('/progress', <StatsScreen />, services);
+
+  it('shows quiet empty states for a new learner', async () => {
+    open(createFakeServices());
+    expect(await screen.findByText('longest run')).toBeInTheDocument();
+    expect(screen.getByText('0 days completed in the last 84.')).toBeInTheDocument();
+    expect(screen.getAllByText('No answers yet')).toHaveLength(7);
+    expect(screen.getByText('Words you miss more than once will appear here.')).toBeInTheDocument();
+  });
+
+  it('shows streaks, recall per level and the words missed most', async () => {
+    const services = createFakeServices();
+    (services.stats.get as Mock).mockResolvedValue(emptyStats({
+      streak: { current: 3, longest: 9, daysCompleted: 20 },
+      calendar: { from: '2025-10-19', to: '2026-01-10', completedDates: ['2026-01-08', '2026-01-09', '2026-01-10'] },
+      levels: emptyStats().levels.map((l) => (l.level === 2 ? { ...l, cards: 5, attempts: 8, passes: 6, retention: 0.75 } : l)),
+      completedCards: 1,
+      hardestWords: [{ flashcardId: 4, frenchText: 'chat', englishTranslation: 'cat', attempts: 5, misses: 3 }],
+    }));
+    open(services);
+
+    expect(await screen.findByText('days in a row')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('9')).toBeInTheDocument();
+    expect(screen.getByText('3 days completed in the last 84.')).toBeInTheDocument();
+
+    const levels = screen.getByRole('list', { name: 'Recall by level' });
+    expect(levels).toHaveTextContent('Level 275% 6 of 8 answers');
+    expect(screen.getByText('1 word completed all seven levels.')).toBeInTheDocument();
+
+    const hardest = screen.getByRole('list', { name: 'Words missed most often' });
+    expect(hardest).toHaveTextContent('chat');
+    expect(hardest).toHaveTextContent('Missed 3 of 5 answers');
+  });
+
+  it('offers a retry when the stats fail to load', async () => {
+    const services = createFakeServices();
+    (services.stats.get as Mock).mockRejectedValueOnce(new Error('boom'));
+    open(services);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('days completed')).toBeInTheDocument();
   });
 });

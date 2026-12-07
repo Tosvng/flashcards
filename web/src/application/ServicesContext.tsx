@@ -5,6 +5,7 @@ import type { FlashcardGateway } from './ports/FlashcardGateway';
 import type { ReviewGateway } from './ports/ReviewGateway';
 import type { SessionExpiredSignal } from './ports/SessionExpiredSignal';
 import type { SessionGateway } from './ports/SessionGateway';
+import type { StatsGateway } from './ports/StatsGateway';
 import type { TokenStorage } from './ports/TokenStorage';
 
 /** Everything the application layer needs from the outside world, as interfaces. */
@@ -14,6 +15,7 @@ export interface Services {
   deck: DeckGateway;
   review: ReviewGateway;
   flashcards: FlashcardGateway;
+  stats: StatsGateway;
   tokens: TokenStorage;
   sessionExpired: SessionExpiredSignal;
 }
