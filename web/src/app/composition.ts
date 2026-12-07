@@ -6,6 +6,7 @@ import { FlashcardApi } from '../data/api/FlashcardApi';
 import { ReviewApi } from '../data/api/ReviewApi';
 import { SeedDeckApi } from '../data/api/SeedDeckApi';
 import { SessionApi } from '../data/api/SessionApi';
+import { StatsApi } from '../data/api/StatsApi';
 import { FetchHttpClient } from '../data/http/FetchHttpClient';
 import { UnauthorizedSignal } from '../data/http/UnauthorizedSignal';
 import { WebTokenStorage } from '../data/storage/WebTokenStorage';
@@ -28,6 +29,7 @@ export function composeServices({ baseUrl, tokens = new WebTokenStorage(), fetch
     review: new ReviewApi(http),
     flashcards: new FlashcardApi(http),
     seedDecks: new SeedDeckApi(http),
+    stats: new StatsApi(http),
     tokens,
     sessionExpired: signal,
   };

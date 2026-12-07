@@ -37,6 +37,13 @@ export class SqliteCardStateRepository implements CardStateRepository {
     return (this.db.prepare('SELECT COUNT(*) AS n FROM card_state WHERE user_id = ? AND level = ?').get(userId, level) as { n: number }).n;
   }
 
+  countsByLevel(userId: number): Map<CardLevel, number> {
+    const rows = this.db
+      .prepare('SELECT level, COUNT(*) AS n FROM card_state WHERE user_id = ? GROUP BY level')
+      .all(userId) as Array<{ level: number; n: number }>;
+    return new Map(rows.map((r) => [r.level as CardLevel, r.n]));
+  }
+
   get(userId: number, flashcardId: number): CardState | null {
     const row = this.db.prepare('SELECT * FROM card_state WHERE user_id = ? AND flashcard_id = ?').get(userId, flashcardId) as Row | undefined;
     return row ? toState(row) : null;

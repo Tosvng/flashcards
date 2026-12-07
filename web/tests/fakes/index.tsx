@@ -11,7 +11,7 @@ import { ServicesProvider, type Services } from '../../src/application/ServicesC
 import { InMemoryTokenStorage } from '../../src/data/storage/InMemoryTokenStorage';
 import { UnauthorizedSignal } from '../../src/data/http/UnauthorizedSignal';
 import type {
-  DeckCard, DeckView, RevealInput, RevealResult, ReviewInput, ReviewResult, SeedDeckSummary, SessionSummary,
+  DeckCard, DeckView, RevealInput, RevealResult, ReviewInput, ReviewResult, SeedDeckSummary, SessionSummary, Stats,
 } from '../../src/domain/types';
 
 export const summary = (over: Partial<SessionSummary> = {}): SessionSummary => ({
@@ -21,6 +21,16 @@ export const summary = (over: Partial<SessionSummary> = {}): SessionSummary => (
 
 export const coreDeck = (over: Partial<SeedDeckSummary> = {}): SeedDeckSummary => ({
   id: 'french-core-625', name: 'Core French words', description: 'Common words to start with.', language: 'French', wordCount: 625, addedCount: 0, ...over,
+});
+
+export const emptyStats = (over: Partial<Stats> = {}): Stats => ({
+  today: '2026-01-10',
+  streak: { current: 0, longest: 0, daysCompleted: 0 },
+  calendar: { from: '2025-10-19', to: '2026-01-10', completedDates: [] },
+  levels: ([1, 2, 3, 4, 5, 6, 7] as const).map((level) => ({ level, cards: 0, attempts: 0, passes: 0, retention: null })),
+  completedCards: 0,
+  hardestWords: [],
+  ...over,
 });
 
 export const deckCard = (id: number, word: string): DeckCard => ({
@@ -100,6 +110,7 @@ export function createFakeServices(over: Partial<Services> = {}): FakeServices {
     },
     flashcards: { add: vi.fn(), listMine: vi.fn(async () => []), update: vi.fn() },
     seedDecks: { list: vi.fn(async () => [coreDeck()]), apply: vi.fn(async () => ({ deck: coreDeck({ addedCount: 625 }), added: 625 })) },
+    stats: { get: vi.fn(async () => emptyStats()) },
     tokens: tokenStore,
     sessionExpired: signal,
     signal,

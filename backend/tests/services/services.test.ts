@@ -335,3 +335,66 @@ describe('starter decks', () => {
     expect(() => build().seedDecks.apply(1, 'nope')).toThrow(NotFoundError);
   });
 });
+
+describe('stats', () => {
+  it('starts empty', () => {
+    const w = buildWorld(12);
+    expect(w.stats.get(1)).toMatchObject({
+      streak: { current: 0, longest: 0, daysCompleted: 0 },
+      calendar: { completedDates: [] },
+      completedCards: 0,
+      hardestWords: [],
+    });
+    expect(w.stats.get(1).levels.map((l) => [l.level, l.cards, l.retention])).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((level) => [level, 0, null]),
+    );
+  });
+
+  it('reports retention per level, the streak and completed days', () => {
+    const w = buildWorld(30);
+    w.goToDay(1);
+    w.session.start(1, false);
+    w.answer(1, false); // one miss at level 1
+    w.passAll(); // 10 passes at level 1 (the missed card comes back and passes)
+    w.goToDay(2);
+    w.session.start(1, false);
+    w.passAll();
+
+    const stats = w.stats.get(1);
+    expect(stats.streak).toEqual({ current: 2, longest: 2, daysCompleted: 2 });
+    expect(stats.calendar.completedDates).toEqual(['2026-01-01', '2026-01-02']);
+    expect(stats.calendar.to).toBe('2026-01-02');
+
+    const level1 = stats.levels.find((l) => l.level === 1)!;
+    expect(level1).toMatchObject({ attempts: 11 + 10, passes: 20 });
+    expect(level1.retention).toBeCloseTo(20 / 21);
+    expect(stats.levels.find((l) => l.level === 2)).toMatchObject({ cards: 20, attempts: 0, retention: null });
+  });
+
+  it('lists words missed at least twice, most missed first', () => {
+    const w = buildWorld(12);
+    w.goToDay(1);
+    w.session.start(1, false);
+    const deck = w.deck.currentDeck(1).cards;
+    const [a, b, c] = deck.map((x) => x.flashcardId) as [number, number, number];
+    const miss = (id: number) => {
+      const word = w.flashcards.cards.find((x) => x.flashcardId === id)!.frenchText;
+      w.review.submit(1, { flashcardId: id, spellingInput: `${word}x`, pronunciationCorrect: true });
+    };
+    miss(a); miss(a); miss(a);
+    miss(b); miss(b);
+    miss(c);
+
+    expect(w.stats.get(1).hardestWords).toEqual([
+      { flashcardId: a, frenchText: `mot${a}`, englishTranslation: `mot${a}`, attempts: 3, misses: 3 },
+      { flashcardId: b, frenchText: `mot${b}`, englishTranslation: `mot${b}`, attempts: 2, misses: 2 },
+    ]);
+  });
+
+  it('counts Completed cards and keeps users separate', () => {
+    const w = buildWorld(12);
+    w.cardStates.place(1, w.flashcards.cards[0]!.flashcardId, 8);
+    w.cardStates.place(2, w.flashcards.cards[1]!.flashcardId, 8);
+    expect(w.stats.get(1).completedCards).toBe(1);
+  });
+});

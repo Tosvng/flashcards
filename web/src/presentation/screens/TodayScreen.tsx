@@ -97,6 +97,7 @@ export function TodayScreen() {
           <Button variant="secondary" onClick={() => navigate('/add')}>Add a word</Button>
           <Button variant="secondary" onClick={() => navigate('/words')}>My words</Button>
         </div>
+        <Link to="/progress" className="quiet-link">See your progress</Link>
       </div>
     </AppShell>
   );

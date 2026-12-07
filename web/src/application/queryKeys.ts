@@ -3,4 +3,5 @@ export const keys = {
   myWords: ['flashcards', 'mine'] as const,
   deck: ['deck', 'daily'] as const,
   seedDecks: ['seed-decks'] as const,
+  stats: ['stats'] as const,
 };

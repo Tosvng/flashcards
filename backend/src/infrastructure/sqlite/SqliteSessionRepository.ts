@@ -41,6 +41,14 @@ export class SqliteSessionRepository implements SessionRepository {
     return row ? toSession(row) : null;
   }
 
+  listCompletedDates(userId: number): IsoDate[] {
+    return (
+      this.db
+        .prepare("SELECT session_date FROM daily_sessions WHERE user_id = ? AND status = 'complete' ORDER BY session_date")
+        .all(userId) as Array<{ session_date: string }>
+    ).map((r) => r.session_date);
+  }
+
   create(userId: number, s: DailySession): void {
     this.db
       .prepare(
