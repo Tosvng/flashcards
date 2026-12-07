@@ -4,6 +4,7 @@ import { AuthApi } from '../data/api/AuthApi';
 import { DeckApi } from '../data/api/DeckApi';
 import { FlashcardApi } from '../data/api/FlashcardApi';
 import { ReviewApi } from '../data/api/ReviewApi';
+import { SeedDeckApi } from '../data/api/SeedDeckApi';
 import { SessionApi } from '../data/api/SessionApi';
 import { FetchHttpClient } from '../data/http/FetchHttpClient';
 import { UnauthorizedSignal } from '../data/http/UnauthorizedSignal';
@@ -26,6 +27,7 @@ export function composeServices({ baseUrl, tokens = new WebTokenStorage(), fetch
     deck: new DeckApi(http),
     review: new ReviewApi(http),
     flashcards: new FlashcardApi(http),
+    seedDecks: new SeedDeckApi(http),
     tokens,
     sessionExpired: signal,
   };

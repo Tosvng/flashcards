@@ -246,3 +246,56 @@ describe('editing words', () => {
     expect((await request(app).get('/api/flashcards').set(auth(other))).body).toEqual([]);
   });
 });
+
+describe('starter decks', () => {
+  it('requires auth and lists the deck', async () => {
+    expect((await request(app).get('/api/seed-decks')).status).toBe(401);
+    const token = await register();
+    const list = await request(app).get('/api/seed-decks').set(auth(token));
+    expect(list.body).toEqual([expect.objectContaining({ id: 'french-core-625', wordCount: 625, addedCount: 0 })]);
+  });
+
+  it('adds the deck once, joins the New pool, and lets the user edit and review the cards', async () => {
+    const token = await register();
+    const applied = await request(app).post('/api/seed-decks/french-core-625/apply').set(auth(token));
+    expect(applied.status).toBe(200);
+    expect(applied.body).toMatchObject({ added: 625, deck: { addedCount: 625, wordCount: 625 } });
+
+    const again = await request(app).post('/api/seed-decks/french-core-625/apply').set(auth(token));
+    expect(again.body.added).toBe(0);
+
+    const mine = (await request(app).get('/api/flashcards').set(auth(token))).body as Array<{ flashcardId: number; frenchText: string; photoUrl: string; backText: string | null }>;
+    expect(mine).toHaveLength(625);
+    const chat = mine.find((c) => c.frenchText === 'chat')!;
+    expect(chat).toMatchObject({ photoUrl: '', backText: 'un chat · masculine' });
+
+    // A seeded card is editable, including adding a picture later.
+    const edited = await request(app).put(`/api/flashcards/${chat.flashcardId}`).set(auth(token)).send({
+      frenchText: 'chat', englishTranslation: 'cat', photoUrl: 'https://img/cat.png', description: 'cat', phoneticSpelling: '/ʃa/', backText: null,
+    });
+    expect(edited.status).toBe(200);
+
+    const start = await request(app).post('/api/session/start').set(auth(token)).send({});
+    expect(start.body).toMatchObject({ newCardsAdded: 10 });
+  });
+
+  it('lets an existing user with their own words and progress apply the deck without losing anything', async () => {
+    const token = await register();
+    await request(app).post('/api/session/start').set(auth(token)).send({});
+    await passDeck(token);
+    const level2 = () => (db.prepare('SELECT COUNT(*) AS n FROM card_state WHERE level = 2').get() as { n: number }).n;
+    expect(level2()).toBe(10);
+
+    await request(app).post('/api/seed-decks/french-core-625/apply').set(auth(token));
+    expect(level2()).toBe(10);
+    expect((await request(app).get('/api/seed-decks').set(auth(token))).body[0].addedCount).toBe(625);
+  });
+
+  it("keeps decks per user and 404s an unknown deck", async () => {
+    const a = await register('a@example.com');
+    const b = await register('b@example.com');
+    await request(app).post('/api/seed-decks/french-core-625/apply').set(auth(a));
+    expect((await request(app).get('/api/seed-decks').set(auth(b))).body[0].addedCount).toBe(0);
+    expect((await request(app).post('/api/seed-decks/nope/apply').set(auth(a))).status).toBe(404);
+  });
+});

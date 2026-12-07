@@ -1,4 +1,4 @@
-import type { Flashcard, NewFlashcard } from '../../domain/types.js';
+import type { Flashcard, NewFlashcard, SeedCard } from '../../domain/types.js';
 import type { FlashcardRepository } from '../../ports/FlashcardRepository.js';
 import type { Db } from './database.js';
 
@@ -57,6 +57,26 @@ export class SqliteFlashcardRepository implements FlashcardRepository {
         .run(userId, card.frenchText, card.englishTranslation, card.photoUrl, card.description, card.phoneticSpelling, card.backText).lastInsertRowid,
     );
     return this.findVisible(userId, id)!;
+  }
+
+  addSeedCards(userId: number, cards: SeedCard[]): number {
+    const insert = this.db.prepare(
+      `INSERT OR IGNORE INTO flashcards (owner_user_id, sort_order, french_text, english_translation, photo_url, description, phonetic_spelling, back_text, seed_key)
+       VALUES (?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM flashcards), ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    let added = 0;
+    for (const { key, card } of cards) {
+      added += insert.run(userId, card.frenchText, card.englishTranslation, card.photoUrl, card.description, card.phoneticSpelling, card.backText, key).changes;
+    }
+    return added;
+  }
+
+  countSeeded(userId: number, keys: string[]): number {
+    if (keys.length === 0) return 0;
+    const marks = keys.map(() => '?').join(',');
+    return (
+      this.db.prepare(`SELECT COUNT(*) AS n FROM flashcards WHERE owner_user_id = ? AND seed_key IN (${marks})`).get(userId, ...keys) as { n: number }
+    ).n;
   }
 
   findOwned(userId: number): Flashcard[] {

@@ -11,13 +11,14 @@ import { LoginScreen } from '../../src/presentation/screens/LoginScreen';
 import { RegisterScreen } from '../../src/presentation/screens/RegisterScreen';
 import { ReviewScreen } from '../../src/presentation/screens/ReviewScreen';
 import { SessionCompleteScreen } from '../../src/presentation/screens/SessionCompleteScreen';
+import { StarterWordsScreen } from '../../src/presentation/screens/StarterWordsScreen';
 import { TodayScreen } from '../../src/presentation/screens/TodayScreen';
-import { FakeBackend, createFakeServices, makeWrapper, summary, type FakeServices } from '../fakes';
+import { FakeBackend, coreDeck, createFakeServices, makeWrapper, summary, type FakeServices } from '../fakes';
 
 /** Renders a screen at its route, with marker pages for the routes it may navigate to. */
 function renderAt(path: string, ui: React.ReactElement, services: FakeServices, options: { auth?: boolean } = {}) {
   const { wrapper } = makeWrapper(services, { auth: options.auth ?? true, route: path });
-  const markers = ['/', '/review', '/done', '/add', '/login', '/register'].filter((p) => p !== path);
+  const markers = ['/', '/review', '/done', '/add', '/login', '/register', '/starter-words'].filter((p) => p !== path);
   return render(
     <Routes>
       <Route path={path} element={ui} />
@@ -60,6 +61,14 @@ describe('TodayScreen', () => {
     await user.click(screen.getByRole('checkbox', { name: "Skip today's new cards" }));
     await user.click(screen.getByRole('button', { name: 'Start review' }));
     await waitFor(() => expect(services.session.start).toHaveBeenCalledWith(true));
+  });
+
+  it('points to starter words when no new words are waiting', async () => {
+    const services = createFakeServices();
+    (services.session.today as Mock).mockResolvedValue(summary({ newCardsAdded: 0 }));
+    open(services);
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'start with a ready-made list' }));
+    expect(await screen.findByText('PAGE /starter-words')).toBeInTheDocument();
   });
 
   it('continues an in-progress session without starting a new one', async () => {
@@ -370,6 +379,27 @@ describe('MyWordsScreen and EditCardScreen', () => {
     expect(screen.getByText(/No words match/)).toBeInTheDocument();
   });
 
+  it('links to starter words', async () => {
+    renderAt('/words', <MyWordsScreen />, createFakeServices());
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Starter words' }));
+    expect(await screen.findByText('PAGE /starter-words')).toBeInTheDocument();
+  });
+
+  it('lets a seeded card without a picture be edited without adding one', async () => {
+    const services = createFakeServices();
+    const seeded = { ...chat, photoUrl: '', description: 'a small pet that purrs' };
+    (services.flashcards.listMine as Mock).mockResolvedValue([seeded]);
+    (services.flashcards.update as Mock).mockResolvedValue(seeded);
+    const { wrapper } = makeWrapper(services, { auth: true, route: '/words/5' });
+    render(<Routes><Route path="/words/:id" element={<EditCardScreen />} /><Route path="/words" element={<div>PAGE /words</div>} /></Routes>, { wrapper });
+    const user = userEvent.setup();
+    expect(await screen.findByLabelText('Image link (optional)')).toHaveValue('');
+    await user.type(screen.getByLabelText('Back of the card (optional)'), 'un chat');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('PAGE /words')).toBeInTheDocument();
+    expect(services.flashcards.update).toHaveBeenCalledWith(5, expect.objectContaining({ photoUrl: '', backText: 'un chat' }));
+  });
+
   it('says so when there are no words', async () => {
     renderAt('/words', <MyWordsScreen />, createFakeServices());
     expect(await screen.findByText(/haven't added any words/)).toBeInTheDocument();
@@ -457,5 +487,45 @@ describe('route guards (AppRoutes)', () => {
     services.signal.notify();
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(await services.tokenStore.get()).toBeNull();
+  });
+});
+
+describe('StarterWordsScreen', () => {
+  const open = (services: FakeServices) => renderAt('/starter-words', <StarterWordsScreen />, services);
+
+  it('offers the whole deck and adds it', async () => {
+    const services = createFakeServices();
+    open(services);
+    expect(await screen.findByRole('heading', { name: 'Core French words' })).toBeInTheDocument();
+    expect(screen.getByText('French · 625 words')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add all 625 words' }));
+    expect(services.seedDecks.apply).toHaveBeenCalledWith('french-core-625');
+    expect(await screen.findByRole('status')).toHaveTextContent('Added 625 words. They will join your new cards.');
+  });
+
+  it('offers only the missing words to someone who already has some', async () => {
+    const services = createFakeServices();
+    (services.seedDecks.list as Mock).mockResolvedValue([coreDeck({ addedCount: 600 })]);
+    open(services);
+    expect(await screen.findByText('600 of 625 words already in your collection.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add the 25 missing words' })).toBeInTheDocument();
+  });
+
+  it('shows a way back once everything is added', async () => {
+    const services = createFakeServices();
+    (services.seedDecks.list as Mock).mockResolvedValue([coreDeck({ addedCount: 625 })]);
+    open(services);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Back to today' }));
+    expect(await screen.findByText('PAGE /')).toBeInTheDocument();
+    expect(services.seedDecks.apply).not.toHaveBeenCalled();
+  });
+
+  it('shows an error and keeps the button when adding fails', async () => {
+    const services = createFakeServices();
+    (services.seedDecks.apply as Mock).mockRejectedValue(new ApiError(500, 'INTERNAL', 'Something went wrong'));
+    open(services);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Add all 625 words' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add all 625 words' })).toBeInTheDocument();
   });
 });

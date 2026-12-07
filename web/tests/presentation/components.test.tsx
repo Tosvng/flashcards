@@ -226,6 +226,12 @@ describe('ReviewCard', () => {
     expect(screen.getByText('a small pet')).toBeInTheDocument();
   });
 
+  it('shows only the cue when the card has no picture', () => {
+    render(<ReviewCard card={{ photoUrl: '', description: 'a small pet that purrs' }} />);
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByText('a small pet that purrs')).toBeInTheDocument();
+  });
+
   it('flips to the back only when there is back text', () => {
     const card = { photoUrl: 'https://img.example/a.png', description: 'a small pet' };
     const { container, rerender } = render(<ReviewCard card={card} backText={null} />);

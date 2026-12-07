@@ -8,14 +8,16 @@ export function ReviewCard({ card, backText }: { card: Pick<DeckCard, 'photoUrl'
   return (
     <div className={`card-flip${flipped ? ' flipped' : ''}`}>
     <figure className="card card-front" aria-hidden={flipped || undefined}>
-      <div className="card-media">
-        {broken ? (
-          <div className="image-missing" role="img" aria-label="Picture could not be loaded">Picture unavailable</div>
-        ) : (
-          <img src={card.photoUrl} alt="Picture of the word to spell" onError={() => setBroken(true)} />
-        )}
-      </div>
-      <figcaption>{card.description}</figcaption>
+      {card.photoUrl ? (
+        <div className="card-media">
+          {broken ? (
+            <div className="image-missing" role="img" aria-label="Picture could not be loaded">Picture unavailable</div>
+          ) : (
+            <img src={card.photoUrl} alt="Picture of the word to spell" onError={() => setBroken(true)} />
+          )}
+        </div>
+      ) : null}
+      <figcaption className={card.photoUrl ? undefined : 'cue-only'}>{card.description}</figcaption>
     </figure>
     {flipped ? (
       <figure className="card card-back" aria-label="Back of the card">

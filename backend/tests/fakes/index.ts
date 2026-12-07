@@ -1,7 +1,7 @@
 import { ConflictError } from '../../src/domain/errors.js';
 import type {
   CardLevel, CardState, DailySession, Flashcard, IsoDate, Level, NewFlashcard,
-  ReviewLogEntry, UserSettings,
+  ReviewLogEntry, SeedCard, UserSettings,
 } from '../../src/domain/types.js';
 import type { CardStateRepository } from '../../src/ports/CardStateRepository.js';
 import type { Clock } from '../../src/ports/Clock.js';
@@ -41,6 +41,19 @@ export class FakeFlashcardRepository implements FlashcardRepository {
     };
     this.cards.push(created);
     return created;
+  }
+  seeded = new Map<string, number>();
+  addSeedCards(userId: number, cards: SeedCard[]): number {
+    let added = 0;
+    for (const { key, card } of cards) {
+      if (this.seeded.has(`${userId}:${key}`)) continue;
+      this.seeded.set(`${userId}:${key}`, this.create(userId, card).flashcardId);
+      added++;
+    }
+    return added;
+  }
+  countSeeded(userId: number, keys: string[]): number {
+    return keys.filter((k) => this.seeded.has(`${userId}:${k}`)).length;
   }
   findOwned(userId: number): Flashcard[] {
     return this.cards.filter((c) => c.ownerUserId === userId);

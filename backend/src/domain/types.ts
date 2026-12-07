@@ -70,3 +70,17 @@ export interface ReviewLogEntry {
   passed: boolean;
   attemptedAt: string;
 }
+
+/** A ready-made word in a starter deck. `key` is stable so applying a deck twice never duplicates a word. */
+export interface SeedCard {
+  key: string;
+  card: NewFlashcard;
+}
+
+export interface SeedDeck {
+  id: string;
+  name: string;
+  description: string;
+  language: string;
+  cards: SeedCard[];
+}

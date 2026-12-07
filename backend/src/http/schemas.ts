@@ -40,10 +40,14 @@ const text = z.string().trim().min(1).max(500);
 export const createFlashcardBody = z.object({
   frenchText: z.string().trim().min(1).max(100),
   englishTranslation: text,
-  photoUrl: z.url().max(2000),
+  photoUrl: z.union([z.literal(''), z.url().max(2000)]),
   description: text,
   phoneticSpelling: z.string().trim().min(1).max(200).nullable().default(null),
   backText: z.string().trim().min(1).max(1000).nullable().default(null),
+});
+
+export const seedDeckParams = z.object({
+  id: z.string().min(1).max(100),
 });
 
 export const idParams = z.object({

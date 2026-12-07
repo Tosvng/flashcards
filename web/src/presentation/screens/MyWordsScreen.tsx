@@ -75,7 +75,10 @@ export function MyWordsScreen() {
       {words.isError ? <ErrorView message={errorMessage(words.error)} onRetry={() => void words.refetch()} /> : null}
       {words.isSuccess && words.data.length === 0 ? <p className="muted">You haven't added any words yet.</p> : null}
       {words.isSuccess && words.data.length > 0 ? <WordTable words={words.data} /> : null}
-      <Button variant="secondary" onClick={() => navigate('/add')}>Add a word</Button>
+      <div className="action-pair">
+        <Button variant="secondary" onClick={() => navigate('/add')}>Add a word</Button>
+        <Button variant="secondary" onClick={() => navigate('/starter-words')}>Starter words</Button>
+      </div>
     </AppShell>
   );
 }

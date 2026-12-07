@@ -81,3 +81,19 @@ export interface AuthResult {
   userId: number;
   token: string;
 }
+
+export interface SeedDeckSummary {
+  id: string;
+  name: string;
+  description: string;
+  language: string;
+  wordCount: number;
+  /** How many of the deck's words are already in the user's collection. */
+  addedCount: number;
+}
+
+export interface ApplySeedDeckResult {
+  deck: SeedDeckSummary;
+  /** Words added by this call. */
+  added: number;
+}
