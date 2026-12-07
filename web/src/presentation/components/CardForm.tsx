@@ -29,6 +29,8 @@ export function validateCard(f: Form, pictureOptional = false): Partial<Record<k
 
 interface Props {
   initial?: Form;
+  /** Cards that start without a picture (starter words) may be saved without one. */
+  pictureOptional?: boolean;
   submitLabel: string;
   pending: boolean;
   error: unknown;
@@ -44,10 +46,9 @@ interface Props {
   onEdit?: () => void;
 }
 
-export function CardForm({ initial = emptyCardForm, submitLabel, pending, error, onSubmit, onSaved, resetOnSave = false, notice, onEdit }: Props) {
+export function CardForm({ initial = emptyCardForm, pictureOptional = false, submitLabel, pending, error, onSubmit, onSaved, resetOnSave = false, notice, onEdit }: Props) {
   const [form, setForm] = useState<Form>(initial);
   const [touched, setTouched] = useState(false);
-  const pictureOptional = initial.photoUrl === '' && initial !== emptyCardForm;
   const problems = validateCard(form, pictureOptional);
   const set = (key: keyof Form) => (value: string) => {
     onEdit?.();

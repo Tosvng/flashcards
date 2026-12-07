@@ -44,16 +44,21 @@ export class FakeFlashcardRepository implements FlashcardRepository {
   }
   seeded = new Map<string, number>();
   addSeedCards(userId: number, cards: SeedCard[]): number {
+    const present = this.presentSeedKeys(userId, cards);
     let added = 0;
     for (const { key, card } of cards) {
-      if (this.seeded.has(`${userId}:${key}`)) continue;
+      if (present.has(key)) continue;
       this.seeded.set(`${userId}:${key}`, this.create(userId, card).flashcardId);
       added++;
     }
     return added;
   }
-  countSeeded(userId: number, keys: string[]): number {
-    return keys.filter((k) => this.seeded.has(`${userId}:${k}`)).length;
+  countPresentSeedCards(userId: number, cards: SeedCard[]): number {
+    return this.presentSeedKeys(userId, cards).size;
+  }
+  private presentSeedKeys(userId: number, cards: SeedCard[]): Set<string> {
+    const words = new Set(this.findOwned(userId).map((c) => c.frenchText.toLowerCase()));
+    return new Set(cards.filter((c) => this.seeded.has(`${userId}:${c.key}`) || words.has(c.card.frenchText.toLowerCase())).map((c) => c.key));
   }
   findOwned(userId: number): Flashcard[] {
     return this.cards.filter((c) => c.ownerUserId === userId);

@@ -40,10 +40,15 @@ const text = z.string().trim().min(1).max(500);
 export const createFlashcardBody = z.object({
   frenchText: z.string().trim().min(1).max(100),
   englishTranslation: text,
-  photoUrl: z.union([z.literal(''), z.url().max(2000)]),
+  photoUrl: z.url().max(2000),
   description: text,
   phoneticSpelling: z.string().trim().min(1).max(200).nullable().default(null),
   backText: z.string().trim().min(1).max(1000).nullable().default(null),
+});
+
+/** Seeded cards start without a picture, so an edit may leave it blank. New words still need one. */
+export const updateFlashcardBody = createFlashcardBody.extend({
+  photoUrl: z.union([z.literal(''), z.url().max(2000)]),
 });
 
 export const seedDeckParams = z.object({

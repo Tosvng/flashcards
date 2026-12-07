@@ -328,7 +328,26 @@ describe('starter decks', () => {
     });
     seedDecks.apply(1, 'french-core-625');
     expect(seedDecks.apply(1, 'french-core-625').added).toBe(0);
-    expect(w.flashcardService.listOwned(1)).toHaveLength(626);
+    expect(w.flashcardService.listOwned(1)).toHaveLength(625);
+  });
+
+  it("does not duplicate a word the user already added themselves, whatever its capitalisation", () => {
+    const { w, seedDecks } = build();
+    const own = (frenchText: string) => w.flashcardService.add(1, {
+      frenchText, englishTranslation: 'my own', photoUrl: 'https://img/x.png',
+      description: 'my own cue', phoneticSpelling: null, backText: null,
+    });
+    own('chat');
+    own('Maison');
+    expect(seedDecks.list(1)[0]).toMatchObject({ addedCount: 2 });
+
+    const result = seedDecks.apply(1, 'french-core-625');
+    expect(result.added).toBe(623);
+    expect(result.deck).toMatchObject({ addedCount: 625, wordCount: 625 });
+    const owned = w.flashcardService.listOwned(1);
+    expect(owned).toHaveLength(625);
+    expect(owned.filter((c) => c.frenchText.toLowerCase() === 'chat')).toHaveLength(1);
+    expect(seedDecks.list(1)[0]).toMatchObject({ addedCount: 625 });
   });
 
   it('rejects an unknown deck', () => {

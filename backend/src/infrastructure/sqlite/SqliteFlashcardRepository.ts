@@ -60,23 +60,33 @@ export class SqliteFlashcardRepository implements FlashcardRepository {
   }
 
   addSeedCards(userId: number, cards: SeedCard[]): number {
+    const present = this.presentSeedKeys(userId, cards);
     const insert = this.db.prepare(
-      `INSERT OR IGNORE INTO flashcards (owner_user_id, sort_order, french_text, english_translation, photo_url, description, phonetic_spelling, back_text, seed_key)
-       VALUES (?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM flashcards), ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO flashcards (owner_user_id, sort_order, french_text, english_translation, photo_url, description, phonetic_spelling, back_text, seed_key)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (owner_user_id, seed_key) WHERE seed_key IS NOT NULL DO NOTHING`,
     );
+    let sortOrder = (this.db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS m FROM flashcards').get() as { m: number }).m;
     let added = 0;
     for (const { key, card } of cards) {
-      added += insert.run(userId, card.frenchText, card.englishTranslation, card.photoUrl, card.description, card.phoneticSpelling, card.backText, key).changes;
+      if (present.has(key)) continue;
+      added += insert.run(userId, ++sortOrder, card.frenchText, card.englishTranslation, card.photoUrl, card.description, card.phoneticSpelling, card.backText, key).changes;
     }
     return added;
   }
 
-  countSeeded(userId: number, keys: string[]): number {
-    if (keys.length === 0) return 0;
-    const marks = keys.map(() => '?').join(',');
-    return (
-      this.db.prepare(`SELECT COUNT(*) AS n FROM flashcards WHERE owner_user_id = ? AND seed_key IN (${marks})`).get(userId, ...keys) as { n: number }
-    ).n;
+  countPresentSeedCards(userId: number, cards: SeedCard[]): number {
+    return this.presentSeedKeys(userId, cards).size;
+  }
+
+  /** Seed cards the user already has, either from this deck or as a word they added themselves. */
+  private presentSeedKeys(userId: number, cards: SeedCard[]): Set<string> {
+    const rows = this.db
+      .prepare('SELECT seed_key, french_text FROM flashcards WHERE owner_user_id = ?')
+      .all(userId) as Array<{ seed_key: string | null; french_text: string }>;
+    const keys = new Set(rows.flatMap((r) => (r.seed_key ? [r.seed_key] : [])));
+    const words = new Set(rows.map((r) => r.french_text.toLowerCase()));
+    return new Set(cards.filter((c) => keys.has(c.key) || words.has(c.card.frenchText.toLowerCase())).map((c) => c.key));
   }
 
   findOwned(userId: number): Flashcard[] {

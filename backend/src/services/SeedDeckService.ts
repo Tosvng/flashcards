@@ -46,7 +46,7 @@ export class SeedDeckService {
       description: deck.description,
       language: deck.language,
       wordCount: deck.cards.length,
-      addedCount: this.flashcards.countSeeded(userId, deck.cards.map((c) => c.key)),
+      addedCount: this.flashcards.countPresentSeedCards(userId, deck.cards),
     };
   }
 }

@@ -9,7 +9,7 @@ import type { SessionController } from './controllers/SessionController.js';
 import type { StatsController } from './controllers/StatsController.js';
 import { authenticate } from './middleware/authenticate.js';
 import { validate } from './middleware/validate.js';
-import { createFlashcardBody, idParams, loginBody, registerBody, revealBody, reviewBody, seedDeckParams, startSessionBody } from './schemas.js';
+import { createFlashcardBody, idParams, loginBody, registerBody, revealBody, reviewBody, seedDeckParams, startSessionBody, updateFlashcardBody } from './schemas.js';
 
 export interface Controllers {
   auth: AuthController;
@@ -41,7 +41,7 @@ export function buildRouter(c: Controllers, tokens: TokenService): Router {
   router.get('/stats', c.stats.get);
   router.get('/flashcards', c.flashcard.list);
   router.get('/flashcards/:id', validate({ params: idParams }), c.flashcard.get);
-  router.put('/flashcards/:id', validate({ params: idParams, body: createFlashcardBody }), c.flashcard.update);
+  router.put('/flashcards/:id', validate({ params: idParams, body: updateFlashcardBody }), c.flashcard.update);
   router.post('/flashcards', validate({ body: createFlashcardBody }), c.flashcard.create);
 
   return router;

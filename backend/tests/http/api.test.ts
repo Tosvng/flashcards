@@ -275,6 +275,16 @@ describe('starter decks', () => {
     });
     expect(edited.status).toBe(200);
 
+    // The picture can stay blank on a seeded card, but a brand new word still needs one.
+    const blank = await request(app).put(`/api/flashcards/${chat.flashcardId}`).set(auth(token)).send({
+      frenchText: 'chat', englishTranslation: 'cat', photoUrl: '', description: 'cat', phoneticSpelling: '/ʃa/', backText: null,
+    });
+    expect(blank.status).toBe(200);
+    const noPicture = await request(app).post('/api/flashcards').set(auth(token)).send({
+      frenchText: 'chien', englishTranslation: 'dog', photoUrl: '', description: 'a pet that barks',
+    });
+    expect(noPicture.status).toBe(400);
+
     const start = await request(app).post('/api/session/start').set(auth(token)).send({});
     expect(start.body).toMatchObject({ newCardsAdded: 10 });
   });
@@ -289,6 +299,17 @@ describe('starter decks', () => {
     await request(app).post('/api/seed-decks/french-core-625/apply').set(auth(token));
     expect(level2()).toBe(10);
     expect((await request(app).get('/api/seed-decks').set(auth(token))).body[0].addedCount).toBe(625);
+  });
+
+  it('treats a word the user added themselves as already added', async () => {
+    const token = await register();
+    await request(app).post('/api/flashcards').set(auth(token)).send({
+      frenchText: 'chat', englishTranslation: 'cat', photoUrl: 'https://img/cat.png', description: 'a pet that purrs',
+    });
+    expect((await request(app).get('/api/seed-decks').set(auth(token))).body[0].addedCount).toBe(1);
+    const applied = await request(app).post('/api/seed-decks/french-core-625/apply').set(auth(token));
+    expect(applied.body).toMatchObject({ added: 624, deck: { addedCount: 625 } });
+    expect((await request(app).get('/api/flashcards').set(auth(token))).body).toHaveLength(625);
   });
 
   it("keeps decks per user and 404s an unknown deck", async () => {
