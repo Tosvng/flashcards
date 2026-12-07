@@ -8,6 +8,7 @@ import { MyWordsScreen } from '../presentation/screens/MyWordsScreen';
 import { RegisterScreen } from '../presentation/screens/RegisterScreen';
 import { ReviewScreen } from '../presentation/screens/ReviewScreen';
 import { SessionCompleteScreen } from '../presentation/screens/SessionCompleteScreen';
+import { StarterWordsScreen } from '../presentation/screens/StarterWordsScreen';
 import { StatsScreen } from '../presentation/screens/StatsScreen';
 import { TodayScreen } from '../presentation/screens/TodayScreen';
 
@@ -37,6 +38,7 @@ export function AppRoutes() {
         <Route path="/review" element={<ReviewScreen />} />
         <Route path="/done" element={<SessionCompleteScreen />} />
         <Route path="/add" element={<AddCardScreen />} />
+        <Route path="/starter-words" element={<StarterWordsScreen />} />
         <Route path="/progress" element={<StatsScreen />} />
         <Route path="/words" element={<MyWordsScreen />} />
         <Route path="/words/:id" element={<EditCardScreen />} />

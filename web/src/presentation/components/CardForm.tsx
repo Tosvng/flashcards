@@ -18,17 +18,19 @@ export const emptyCardForm: Form = { frenchText: '', englishTranslation: '', pho
 
 export const toFormValues = (c: NewFlashcard): Form => ({ ...c, phoneticSpelling: c.phoneticSpelling ?? '', backText: c.backText ?? '' });
 
-export function validateCard(f: Form): Partial<Record<keyof Form, string>> {
+export function validateCard(f: Form, pictureOptional = false): Partial<Record<keyof Form, string>> {
   const errors: Partial<Record<keyof Form, string>> = {};
   if (!f.frenchText.trim()) errors.frenchText = 'Enter the French word';
   if (!f.englishTranslation.trim()) errors.englishTranslation = 'Enter the English translation';
   if (!f.description.trim()) errors.description = 'Describe the word without using it';
-  if (!/^https?:\/\/\S+$/i.test(f.photoUrl.trim())) errors.photoUrl = 'Enter an image link starting with http:// or https://';
+  if (!(pictureOptional && f.photoUrl.trim() === '') && !/^https?:\/\/\S+$/i.test(f.photoUrl.trim())) errors.photoUrl = 'Enter an image link starting with http:// or https://';
   return errors;
 }
 
 interface Props {
   initial?: Form;
+  /** Cards that start without a picture (starter words) may be saved without one. */
+  pictureOptional?: boolean;
   submitLabel: string;
   pending: boolean;
   error: unknown;
@@ -44,10 +46,10 @@ interface Props {
   onEdit?: () => void;
 }
 
-export function CardForm({ initial = emptyCardForm, submitLabel, pending, error, onSubmit, onSaved, resetOnSave = false, notice, onEdit }: Props) {
+export function CardForm({ initial = emptyCardForm, pictureOptional = false, submitLabel, pending, error, onSubmit, onSaved, resetOnSave = false, notice, onEdit }: Props) {
   const [form, setForm] = useState<Form>(initial);
   const [touched, setTouched] = useState(false);
-  const problems = validateCard(form);
+  const problems = validateCard(form, pictureOptional);
   const set = (key: keyof Form) => (value: string) => {
     onEdit?.();
     setForm((f) => ({ ...f, [key]: value }));
@@ -83,7 +85,7 @@ export function CardForm({ initial = emptyCardForm, submitLabel, pending, error,
       <TextField label="French word" value={form.frenchText} onChange={set('frenchText')} autoCapitalize="none" error={show('frenchText')} />
       <TextField label="English translation" value={form.englishTranslation} onChange={set('englishTranslation')} error={show('englishTranslation')} />
       <TextField label="Description (without the word)" value={form.description} onChange={set('description')} multiline error={show('description')} />
-      <TextField label="Image link" type="url" value={form.photoUrl} onChange={set('photoUrl')} autoCapitalize="none" inputMode="url" error={show('photoUrl')} />
+      <TextField label={pictureOptional ? "Image link (optional)" : "Image link"} type="url" value={form.photoUrl} onChange={set('photoUrl')} autoCapitalize="none" inputMode="url" error={show('photoUrl')} />
       <TextField label="Phonetic spelling (optional)" value={form.phoneticSpelling} onChange={set('phoneticSpelling')} autoCapitalize="none" />
       <TextField label="Back of the card (optional)" value={form.backText} onChange={set('backText')} multiline />
       {error ? <p role="alert" className="error">{errorMessage(error)}</p> : null}

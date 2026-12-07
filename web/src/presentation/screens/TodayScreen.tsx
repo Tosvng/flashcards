@@ -77,7 +77,9 @@ export function TodayScreen() {
       {!s.started && s.isCatchUp ? <CatchUpNotice levelsDue={s.levelsDue} skipNewCards={skipNew} onChangeSkip={setSkipNew} /> : null}
 
       {!s.started && s.newCardsAdded === 0 ? (
-        <p className="muted small">You have no new words waiting. Add your own words to keep learning.</p>
+        <p className="muted small">
+          You have no new words waiting. Add your own words, or <Link to="/starter-words">start with a ready-made list</Link>.
+        </p>
       ) : null}
 
       {more.isError ? <p role="alert" className="error">{errorMessage(more.error)}</p> : null}

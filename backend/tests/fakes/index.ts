@@ -1,7 +1,7 @@
 import { ConflictError } from '../../src/domain/errors.js';
 import type {
   CardLevel, CardState, DailySession, Flashcard, IsoDate, Level, NewFlashcard,
-  LevelAttempts, MissedCard, ReviewLogEntry, UserSettings,
+  LevelAttempts, MissedCard, ReviewLogEntry, SeedCard, UserSettings,
 } from '../../src/domain/types.js';
 import type { CardStateRepository } from '../../src/ports/CardStateRepository.js';
 import type { Clock } from '../../src/ports/Clock.js';
@@ -41,6 +41,24 @@ export class FakeFlashcardRepository implements FlashcardRepository {
     };
     this.cards.push(created);
     return created;
+  }
+  seeded = new Map<string, number>();
+  addSeedCards(userId: number, cards: SeedCard[]): number {
+    const present = this.presentSeedKeys(userId, cards);
+    let added = 0;
+    for (const { key, card } of cards) {
+      if (present.has(key)) continue;
+      this.seeded.set(`${userId}:${key}`, this.create(userId, card).flashcardId);
+      added++;
+    }
+    return added;
+  }
+  countPresentSeedCards(userId: number, cards: SeedCard[]): number {
+    return this.presentSeedKeys(userId, cards).size;
+  }
+  private presentSeedKeys(userId: number, cards: SeedCard[]): Set<string> {
+    const words = new Set(this.findOwned(userId).map((c) => c.frenchText.toLowerCase()));
+    return new Set(cards.filter((c) => this.seeded.has(`${userId}:${c.key}`) || words.has(c.card.frenchText.toLowerCase())).map((c) => c.key));
   }
   findOwned(userId: number): Flashcard[] {
     return this.cards.filter((c) => c.ownerUserId === userId);

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from '../../src/domain/errors.js';
+import { frenchCoreDeck } from '../../src/data/frenchCoreDeck.js';
+import { StaticSeedDeckCatalog } from '../../src/infrastructure/StaticSeedDeckCatalog.js';
+import { SeedDeckService } from '../../src/services/SeedDeckService.js';
+import { PassThroughUnitOfWork } from '../fakes/index.js';
 import { buildWorld } from './world.js';
 
 describe('daily session: days 1-3 walkthrough', () => {
@@ -289,6 +293,65 @@ describe('AuthService', () => {
     await expect(w.auth.login('nobody@b.co', 'pw')).rejects.toThrow(UnauthorizedError);
     await expect(w.auth.login('a@b.co', 'bad')).rejects.toThrow('Invalid email or password');
     await expect(w.auth.login('nobody@b.co', 'pw')).rejects.toThrow('Invalid email or password');
+  });
+});
+
+describe('starter decks', () => {
+  const build = () => {
+    const w = buildWorld(0);
+    const seedDecks = new SeedDeckService(new StaticSeedDeckCatalog([frenchCoreDeck]), w.flashcards, new PassThroughUnitOfWork());
+    return { w, seedDecks };
+  };
+
+  it('lists the deck with nothing added yet', () => {
+    const { seedDecks } = build();
+    expect(seedDecks.list(1)).toEqual([
+      expect.objectContaining({ id: 'french-core-625', language: 'French', wordCount: 625, addedCount: 0 }),
+    ]);
+  });
+
+  it("copies the deck into the user's own words and feeds the New pool", () => {
+    const { w, seedDecks } = build();
+    const result = seedDecks.apply(1, 'french-core-625');
+    expect(result.added).toBe(625);
+    expect(result.deck.addedCount).toBe(625);
+    expect(w.flashcardService.listOwned(1)).toHaveLength(625);
+    expect(w.cardStates.countInPool(1)).toBe(625);
+    expect(w.flashcardService.listOwned(2)).toHaveLength(0);
+  });
+
+  it('adds only the missing words when applied again, so existing users keep their progress', () => {
+    const { w, seedDecks } = build();
+    w.flashcardService.add(1, {
+      frenchText: 'chat', englishTranslation: 'my own cat', photoUrl: 'https://img/cat.png',
+      description: 'a pet that purrs', phoneticSpelling: null, backText: null,
+    });
+    seedDecks.apply(1, 'french-core-625');
+    expect(seedDecks.apply(1, 'french-core-625').added).toBe(0);
+    expect(w.flashcardService.listOwned(1)).toHaveLength(625);
+  });
+
+  it("does not duplicate a word the user already added themselves, whatever its capitalisation", () => {
+    const { w, seedDecks } = build();
+    const own = (frenchText: string) => w.flashcardService.add(1, {
+      frenchText, englishTranslation: 'my own', photoUrl: 'https://img/x.png',
+      description: 'my own cue', phoneticSpelling: null, backText: null,
+    });
+    own('chat');
+    own('Maison');
+    expect(seedDecks.list(1)[0]).toMatchObject({ addedCount: 2 });
+
+    const result = seedDecks.apply(1, 'french-core-625');
+    expect(result.added).toBe(623);
+    expect(result.deck).toMatchObject({ addedCount: 625, wordCount: 625 });
+    const owned = w.flashcardService.listOwned(1);
+    expect(owned).toHaveLength(625);
+    expect(owned.filter((c) => c.frenchText.toLowerCase() === 'chat')).toHaveLength(1);
+    expect(seedDecks.list(1)[0]).toMatchObject({ addedCount: 625 });
+  });
+
+  it('rejects an unknown deck', () => {
+    expect(() => build().seedDecks.apply(1, 'nope')).toThrow(NotFoundError);
   });
 });
 

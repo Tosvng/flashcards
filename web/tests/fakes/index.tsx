@@ -11,12 +11,16 @@ import { ServicesProvider, type Services } from '../../src/application/ServicesC
 import { InMemoryTokenStorage } from '../../src/data/storage/InMemoryTokenStorage';
 import { UnauthorizedSignal } from '../../src/data/http/UnauthorizedSignal';
 import type {
-  DeckCard, DeckView, RevealInput, RevealResult, ReviewInput, ReviewResult, SessionSummary, Stats,
+  DeckCard, DeckView, RevealInput, RevealResult, ReviewInput, ReviewResult, SeedDeckSummary, SessionSummary, Stats,
 } from '../../src/domain/types';
 
 export const summary = (over: Partial<SessionSummary> = {}): SessionSummary => ({
   started: false, sessionDate: '2026-01-01', cycleDay: 1, levelsDue: [2, 1], levelCounts: [{ level: 2, count: 3 }, { level: 1, count: 1 }], isCatchUp: false,
   newCardsAdded: 10, skipNewCards: false, currentLevel: 1, status: 'not_started', ...over,
+});
+
+export const coreDeck = (over: Partial<SeedDeckSummary> = {}): SeedDeckSummary => ({
+  id: 'french-core-625', name: 'Core French words', description: 'Common words to start with.', language: 'French', wordCount: 625, addedCount: 0, ...over,
 });
 
 export const emptyStats = (over: Partial<Stats> = {}): Stats => ({
@@ -105,6 +109,7 @@ export function createFakeServices(over: Partial<Services> = {}): FakeServices {
       })),
     },
     flashcards: { add: vi.fn(), listMine: vi.fn(async () => []), update: vi.fn() },
+    seedDecks: { list: vi.fn(async () => [coreDeck()]), apply: vi.fn(async () => ({ deck: coreDeck({ addedCount: 625 }), added: 625 })) },
     stats: { get: vi.fn(async () => emptyStats()) },
     tokens: tokenStore,
     sessionExpired: signal,

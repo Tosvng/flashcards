@@ -1,4 +1,5 @@
 import type { Config } from './config/env.js';
+import { frenchCoreDeck } from './data/frenchCoreDeck.js';
 import { GAME_SCHEDULE } from './domain/gameSchedule.js';
 import { LevelScheduler } from './domain/LevelScheduler.js';
 import { LeitnerProgressionRule } from './domain/ReviewRules.js';
@@ -7,6 +8,7 @@ import { AuthController } from './http/controllers/AuthController.js';
 import { DeckController } from './http/controllers/DeckController.js';
 import { FlashcardController } from './http/controllers/FlashcardController.js';
 import { ReviewController } from './http/controllers/ReviewController.js';
+import { SeedDeckController } from './http/controllers/SeedDeckController.js';
 import { SessionController } from './http/controllers/SessionController.js';
 import { StatsController } from './http/controllers/StatsController.js';
 import type { Controllers } from './http/routes.js';
@@ -20,6 +22,7 @@ import { SqliteSessionRepository } from './infrastructure/sqlite/SqliteSessionRe
 import { SqliteSettingsRepository } from './infrastructure/sqlite/SqliteSettingsRepository.js';
 import { SqliteUnitOfWork } from './infrastructure/sqlite/SqliteUnitOfWork.js';
 import { SqliteUserRepository } from './infrastructure/sqlite/SqliteUserRepository.js';
+import { StaticSeedDeckCatalog } from './infrastructure/StaticSeedDeckCatalog.js';
 import { SystemClock } from './infrastructure/SystemClock.js';
 import type { Clock } from './ports/Clock.js';
 import type { PasswordHasher } from './ports/PasswordHasher.js';
@@ -29,6 +32,7 @@ import { DeckService } from './services/DeckService.js';
 import { FlashcardService } from './services/FlashcardService.js';
 import { NewCardIntroducer } from './services/NewCardIntroducer.js';
 import { ReviewService } from './services/ReviewService.js';
+import { SeedDeckService } from './services/SeedDeckService.js';
 import { SessionService } from './services/SessionService.js';
 import { StatsService } from './services/StatsService.js';
 import { TodayResolver } from './services/TodayResolver.js';
@@ -80,6 +84,7 @@ export function buildContainer(config: Config, overrides: Overrides = {}): Conta
       deck: new DeckController(deck),
       review: new ReviewController(reviewService),
       flashcard: new FlashcardController(new FlashcardService(flashcards)),
+      seedDeck: new SeedDeckController(new SeedDeckService(new StaticSeedDeckCatalog([frenchCoreDeck]), flashcards, uow)),
       stats: new StatsController(new StatsService(sessions, cardStates, flashcards, reviewLog, todayResolver)),
     },
   };

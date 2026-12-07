@@ -71,6 +71,20 @@ export interface ReviewLogEntry {
   attemptedAt: string;
 }
 
+/** A ready-made word in a starter deck. `key` is stable so applying a deck twice never duplicates a word. */
+export interface SeedCard {
+  key: string;
+  card: NewFlashcard;
+}
+
+export interface SeedDeck {
+  id: string;
+  name: string;
+  description: string;
+  language: string;
+  cards: SeedCard[];
+}
+
 /** How often a card answered at `level` was passed, across all of a user's reviews. */
 export interface LevelAttempts {
   level: CardLevel;

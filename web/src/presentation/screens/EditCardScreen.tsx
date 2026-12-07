@@ -23,6 +23,7 @@ export function EditCardScreen() {
     <AppShell title="Edit word" backTo="/words">
       <CardForm
         initial={toFormValues(card)}
+        pictureOptional={card.photoUrl === ''}
         submitLabel="Save changes"
         pending={update.isPending}
         error={update.isError ? update.error : null}
