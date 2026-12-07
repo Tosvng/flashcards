@@ -81,3 +81,29 @@ export interface AuthResult {
   userId: number;
   token: string;
 }
+
+export interface LevelStats {
+  level: Level;
+  cards: number;
+  attempts: number;
+  passes: number;
+  /** passes / attempts, or null before the first answer at this level. */
+  retention: number | null;
+}
+
+export interface HardWord {
+  flashcardId: number;
+  frenchText: string;
+  englishTranslation: string;
+  attempts: number;
+  misses: number;
+}
+
+export interface Stats {
+  today: string;
+  streak: { current: number; longest: number; daysCompleted: number };
+  calendar: { from: string; to: string; completedDates: string[] };
+  levels: LevelStats[];
+  completedCards: number;
+  hardestWords: HardWord[];
+}

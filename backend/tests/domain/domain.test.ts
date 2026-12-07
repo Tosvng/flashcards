@@ -4,6 +4,7 @@ import { addDays, cycleDayFor, daysBetween } from '../../src/domain/CycleCalenda
 import { LevelScheduler } from '../../src/domain/LevelScheduler.js';
 import { LeitnerProgressionRule } from '../../src/domain/ReviewRules.js';
 import { StrictAccentSpellingJudge } from '../../src/domain/SpellingJudge.js';
+import { computeStreaks } from '../../src/domain/Streaks.js';
 
 const scheduler = new LevelScheduler(GAME_SCHEDULE);
 
@@ -110,5 +111,25 @@ describe('StrictAccentSpellingJudge', () => {
   });
   it('normalizes composed vs decomposed accents', () => {
     expect(judge.isCorrect('été', 'été')).toBe(true);
+  });
+});
+
+describe('computeStreaks', () => {
+  it('is zero with no completed days', () => {
+    expect(computeStreaks([], '2026-02-10')).toEqual({ current: 0, longest: 0 });
+  });
+
+  it('counts consecutive days ending today, across a month boundary', () => {
+    expect(computeStreaks(['2026-01-30', '2026-01-31', '2026-02-01', '2026-02-02'], '2026-02-02')).toEqual({ current: 4, longest: 4 });
+  });
+
+  it('keeps the run alive until the day is over', () => {
+    expect(computeStreaks(['2026-02-08', '2026-02-09'], '2026-02-10')).toEqual({ current: 2, longest: 2 });
+  });
+
+  it('resets after a missed day but remembers the longest run', () => {
+    const dates = ['2026-02-01', '2026-02-02', '2026-02-03', '2026-02-07'];
+    expect(computeStreaks(dates, '2026-02-10')).toEqual({ current: 0, longest: 3 });
+    expect(computeStreaks(dates, '2026-02-08')).toEqual({ current: 1, longest: 3 });
   });
 });
