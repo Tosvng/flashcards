@@ -23,6 +23,13 @@ export class FlashcardService {
     return card;
   }
 
+  /** Swaps only the picture of a word the user added. */
+  updatePhoto(userId: number, flashcardId: number, photoUrl: string): Flashcard {
+    const card = this.flashcards.updatePhoto(userId, flashcardId, photoUrl);
+    if (!card) throw new NotFoundError('Flashcard not found');
+    return card;
+  }
+
   /** Adds a private card owned by the user; it joins their New pool implicitly. */
   add(userId: number, data: NewFlashcard): Flashcard {
     return this.flashcards.create(userId, data);

@@ -77,6 +77,21 @@ export interface Flashcard extends NewFlashcard {
   createdAt: string;
 }
 
+export interface ImageSearchResult {
+  id: string;
+  thumbUrl: string;
+  /** The URL saved as the card's picture. */
+  imageUrl: string;
+  alt: string;
+  credit: string;
+  creditUrl: string;
+}
+
+export interface ImageSearchPage {
+  results: ImageSearchResult[];
+  hasMore: boolean;
+}
+
 export interface AuthResult {
   userId: number;
   token: string;
