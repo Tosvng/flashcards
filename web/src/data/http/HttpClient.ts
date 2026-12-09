@@ -2,6 +2,5 @@
 export interface HttpClient {
   get<T>(path: string): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
-  patch<T>(path: string, body?: unknown): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
 }

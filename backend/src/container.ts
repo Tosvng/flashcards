@@ -7,7 +7,6 @@ import { StrictAccentSpellingJudge } from './domain/SpellingJudge.js';
 import { AuthController } from './http/controllers/AuthController.js';
 import { DeckController } from './http/controllers/DeckController.js';
 import { FlashcardController } from './http/controllers/FlashcardController.js';
-import { ImageSearchController } from './http/controllers/ImageSearchController.js';
 import { ReviewController } from './http/controllers/ReviewController.js';
 import { SeedDeckController } from './http/controllers/SeedDeckController.js';
 import { SessionController } from './http/controllers/SessionController.js';
@@ -15,8 +14,6 @@ import { StatsController } from './http/controllers/StatsController.js';
 import type { Controllers } from './http/routes.js';
 import { Argon2PasswordHasher } from './infrastructure/Argon2PasswordHasher.js';
 import { JwtTokenService } from './infrastructure/JwtTokenService.js';
-import { PexelsImageSearch } from './infrastructure/PexelsImageSearch.js';
-import { UnconfiguredImageSearch } from './infrastructure/UnconfiguredImageSearch.js';
 import { openDatabase, type Db } from './infrastructure/sqlite/database.js';
 import { SqliteCardStateRepository } from './infrastructure/sqlite/SqliteCardStateRepository.js';
 import { SqliteFlashcardRepository } from './infrastructure/sqlite/SqliteFlashcardRepository.js';
@@ -28,7 +25,6 @@ import { SqliteUserRepository } from './infrastructure/sqlite/SqliteUserReposito
 import { StaticSeedDeckCatalog } from './infrastructure/StaticSeedDeckCatalog.js';
 import { SystemClock } from './infrastructure/SystemClock.js';
 import type { Clock } from './ports/Clock.js';
-import type { ImageSearch } from './ports/ImageSearch.js';
 import type { PasswordHasher } from './ports/PasswordHasher.js';
 import type { TokenService } from './ports/TokenService.js';
 import { AuthService } from './services/AuthService.js';
@@ -47,11 +43,10 @@ export interface Container {
   tokens: TokenService;
 }
 
-/** Test seams: swap the clock, password hasher or image search without touching anything else. */
+/** Test seams: swap the clock or password hasher without touching anything else. */
 export interface Overrides {
   clock?: Clock;
   hasher?: PasswordHasher;
-  imageSearch?: ImageSearch;
 }
 
 /** The only place concrete classes are constructed and wired together. */
@@ -69,7 +64,6 @@ export function buildContainer(config: Config, overrides: Overrides = {}): Conta
 
   const tokens = new JwtTokenService(config.jwtSecret, config.jwtExpiresIn);
   const hasher = overrides.hasher ?? new Argon2PasswordHasher();
-  const imageSearch = overrides.imageSearch ?? (config.pexelsApiKey ? new PexelsImageSearch(config.pexelsApiKey) : new UnconfiguredImageSearch());
 
   const todayResolver = new TodayResolver(settings, clock);
   const deck = new DeckService(sessions, cardStates, flashcards, todayResolver, clock);
@@ -92,7 +86,6 @@ export function buildContainer(config: Config, overrides: Overrides = {}): Conta
       flashcard: new FlashcardController(new FlashcardService(flashcards)),
       seedDeck: new SeedDeckController(new SeedDeckService(new StaticSeedDeckCatalog([frenchCoreDeck]), flashcards, uow)),
       stats: new StatsController(new StatsService(sessions, cardStates, flashcards, reviewLog, todayResolver)),
-      imageSearch: new ImageSearchController(imageSearch),
     },
   };
 }

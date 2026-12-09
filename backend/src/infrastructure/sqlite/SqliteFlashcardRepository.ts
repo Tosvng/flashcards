@@ -105,11 +105,4 @@ export class SqliteFlashcardRepository implements FlashcardRepository {
       .run(card.frenchText, card.englishTranslation, card.photoUrl, card.description, card.phoneticSpelling, card.backText, flashcardId, userId);
     return changes > 0 ? this.findVisible(userId, flashcardId) : null;
   }
-
-  updatePhoto(userId: number, flashcardId: number, photoUrl: string): Flashcard | null {
-    const { changes } = this.db
-      .prepare('UPDATE flashcards SET photo_url = ? WHERE flashcard_id = ? AND owner_user_id = ?')
-      .run(photoUrl, flashcardId, userId);
-    return changes > 0 ? this.findVisible(userId, flashcardId) : null;
-  }
 }

@@ -17,11 +17,3 @@ export class UnauthorizedError extends AppError {
 export class ConflictError extends AppError {
   constructor(message: string) { super(message, 'CONFLICT'); }
 }
-/** A feature that needs configuration the server does not have. */
-export class UnavailableError extends AppError {
-  constructor(message: string) { super(message, 'UNAVAILABLE'); }
-}
-/** A third-party service failed or timed out. */
-export class UpstreamError extends AppError {
-  constructor(message: string) { super(message, 'UPSTREAM'); }
-}

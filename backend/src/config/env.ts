@@ -5,8 +5,6 @@ export interface Config {
   jwtExpiresIn: string;
   /** Directory of the built PWA (web/dist). When set, the backend serves it next to the API. */
   webDir: string | null;
-  /** Pexels API key for in-app image search; without it, search answers "not set up". */
-  pexelsApiKey: string | null;
 }
 
 const DEV_SECRET = 'dev-only-secret-change-me-dev-only-secret';
@@ -26,6 +24,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwtSecret,
     jwtExpiresIn: env.JWT_EXPIRES_IN ?? '30d',
     webDir: env.WEB_DIR?.trim() || null,
-    pexelsApiKey: env.PEXELS_API_KEY?.trim() || null,
   });
 }
