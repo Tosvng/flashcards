@@ -20,12 +20,6 @@ export class FlashcardController {
     res.json(this.flashcards.update(userIdOf(req), id, req.body as NewFlashcard));
   };
 
-  updatePhoto = (req: Request, res: Response): void => {
-    const { id } = req.params as unknown as { id: number };
-    const { photoUrl } = req.body as { photoUrl: string };
-    res.json(this.flashcards.updatePhoto(userIdOf(req), id, photoUrl));
-  };
-
   create = (req: Request, res: Response): void => {
     res.status(201).json(this.flashcards.add(userIdOf(req), req.body as NewFlashcard));
   };

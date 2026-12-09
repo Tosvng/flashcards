@@ -16,6 +16,4 @@ export interface FlashcardRepository {
   countPresentSeedCards(userId: number, cards: SeedCard[]): number;
   /** Updates a card only if `userId` owns it; returns null otherwise. */
   update(userId: number, flashcardId: number, card: NewFlashcard): Flashcard | null;
-  /** Replaces only the picture, if `userId` owns the card; returns null otherwise. */
-  updatePhoto(userId: number, flashcardId: number, photoUrl: string): Flashcard | null;
 }

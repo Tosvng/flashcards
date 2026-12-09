@@ -6,8 +6,6 @@ const STATUS: Record<string, number> = {
   UNAUTHORIZED: 401,
   NOT_FOUND: 404,
   CONFLICT: 409,
-  UPSTREAM: 502,
-  UNAVAILABLE: 503,
 };
 
 export const notFoundHandler: RequestHandler = (_req, res) => {

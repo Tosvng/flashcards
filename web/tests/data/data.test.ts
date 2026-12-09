@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { AuthApi } from '../../src/data/api/AuthApi';
 import { DeckApi } from '../../src/data/api/DeckApi';
 import { FlashcardApi } from '../../src/data/api/FlashcardApi';
-import { ImageSearchApi } from '../../src/data/api/ImageSearchApi';
 import { ReviewApi } from '../../src/data/api/ReviewApi';
 import { SessionApi } from '../../src/data/api/SessionApi';
 import type { HttpClient } from '../../src/data/http/HttpClient';
@@ -49,15 +48,6 @@ describe('FetchHttpClient', () => {
     expect(init.headers['Content-Type']).toBeUndefined();
     expect(init.body).toBeUndefined();
     expect(init.method).toBe('GET');
-  });
-
-  it('sends PATCH with a JSON body', async () => {
-    const { http, fetchMock } = setup();
-    await http.patch('/x', { a: 1 });
-    const [, init] = fetchMock.mock.calls[0]!;
-    expect(init.method).toBe('PATCH');
-    expect(init.body).toBe('{"a":1}');
-    expect(init.headers['Content-Type']).toBe('application/json');
   });
 
   it('returns parsed JSON', async () => {
@@ -123,7 +113,7 @@ describe('FetchHttpClient', () => {
 });
 
 describe('API classes hit the right endpoints', () => {
-  const mocks = { get: vi.fn(async () => ({})), post: vi.fn(async () => ({})), put: vi.fn(async () => ({})), patch: vi.fn(async () => ({})) };
+  const mocks = { get: vi.fn(async () => ({})), post: vi.fn(async () => ({})), put: vi.fn(async () => ({})) };
   const http = mocks as unknown as HttpClient;
   beforeEach(() => vi.clearAllMocks());
 
@@ -160,12 +150,6 @@ describe('API classes hit the right endpoints', () => {
     expect(mocks.get).toHaveBeenCalledWith('/api/flashcards');
     await new FlashcardApi(http).update(7, card);
     expect(mocks.put).toHaveBeenCalledWith('/api/flashcards/7', card);
-    await new FlashcardApi(http).updatePhoto(7, 'https://x.co/new.jpg');
-    expect(mocks.patch).toHaveBeenCalledWith('/api/flashcards/7/photo', { photoUrl: 'https://x.co/new.jpg' });
-  });
-  it('ImageSearchApi encodes the query', async () => {
-    await new ImageSearchApi(http).search('chat & chien', 2);
-    expect(mocks.get).toHaveBeenCalledWith('/api/image-search?q=chat%20%26%20chien&page=2');
   });
 });
 
