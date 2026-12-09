@@ -16,4 +16,8 @@ export class FlashcardApi implements FlashcardGateway {
   update(id: number, card: NewFlashcard): Promise<Flashcard> {
     return this.http.put(`/api/flashcards/${id}`, card);
   }
+
+  updatePhoto(id: number, photoUrl: string): Promise<Flashcard> {
+    return this.http.patch(`/api/flashcards/${id}/photo`, { photoUrl });
+  }
 }

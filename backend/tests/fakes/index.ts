@@ -69,6 +69,12 @@ export class FakeFlashcardRepository implements FlashcardRepository {
     this.cards[i] = { ...this.cards[i]!, ...card };
     return this.cards[i]!;
   }
+  updatePhoto(userId: number, id: number, photoUrl: string): Flashcard | null {
+    const i = this.cards.findIndex((c) => c.flashcardId === id && c.ownerUserId === userId);
+    if (i < 0) return null;
+    this.cards[i] = { ...this.cards[i]!, photoUrl };
+    return this.cards[i]!;
+  }
   /** Test helper: add a shared library card. */
   addShared(frenchText: string, phonetic: string | null = null): Flashcard {
     const created: Flashcard = {

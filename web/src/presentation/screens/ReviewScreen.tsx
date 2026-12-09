@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useReviewFlow } from '../../application/hooks/useReviewFlow';
 import { useReviewQueue } from '../../application/hooks/useReviewQueue';
+import { useUpdateFlashcardPhoto } from '../../application/hooks/useUpdateFlashcardPhoto';
 import { compareLetters, isComplete, type LetterMark } from '../../domain/letterSlots';
 import type { DeckCard, Level } from '../../domain/types';
 import { AppShell } from '../components/AppShell';
 import { Button } from '../components/Button';
+import { ImagePicker } from '../components/ImagePicker';
 import { LetterInput } from '../components/LetterInput';
 import { LevelBadge } from '../components/LevelBadge';
 import { AnswerReveal, PronunciationPrompt } from '../components/PronunciationPrompt';
@@ -45,6 +47,9 @@ function ReviewStep({ card, level, remaining, advance }: StepProps) {
   const { state } = flow;
   const [advancing, setAdvancing] = useState(false);
   const [advanceError, setAdvanceError] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState(card.photoUrl);
+  const [picking, setPicking] = useState(false);
+  const updatePhoto = useUpdateFlashcardPhoto(card.flashcardId);
 
   async function next() {
     setAdvancing(true);
@@ -66,7 +71,17 @@ function ReviewStep({ card, level, remaining, advance }: StepProps) {
         <span className="muted" aria-label={`${remaining} cards left in this level`}>{remaining} left</span>
       </div>
 
-      <ReviewCard card={card} backText={state.reveal?.backText} />
+      <ReviewCard card={{ ...card, photoUrl }} backText={state.reveal?.backText} onEditPicture={() => setPicking(true)} />
+      {picking ? (
+        <ImagePicker
+          onSelect={async (r) => {
+            await updatePhoto.mutateAsync(r.imageUrl);
+            setPhotoUrl(r.imageUrl);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
 
       <LetterInput
         slots={state.slots}

@@ -3,13 +3,14 @@ import type { TokenService } from '../ports/TokenService.js';
 import type { AuthController } from './controllers/AuthController.js';
 import type { DeckController } from './controllers/DeckController.js';
 import type { FlashcardController } from './controllers/FlashcardController.js';
+import type { ImageSearchController } from './controllers/ImageSearchController.js';
 import type { ReviewController } from './controllers/ReviewController.js';
 import type { SeedDeckController } from './controllers/SeedDeckController.js';
 import type { SessionController } from './controllers/SessionController.js';
 import type { StatsController } from './controllers/StatsController.js';
 import { authenticate } from './middleware/authenticate.js';
 import { validate } from './middleware/validate.js';
-import { createFlashcardBody, idParams, loginBody, registerBody, revealBody, reviewBody, seedDeckParams, startSessionBody, updateFlashcardBody } from './schemas.js';
+import { createFlashcardBody, idParams, imageSearchQuery, loginBody, registerBody, revealBody, reviewBody, seedDeckParams, startSessionBody, updateFlashcardBody, updatePhotoBody } from './schemas.js';
 
 export interface Controllers {
   auth: AuthController;
@@ -19,6 +20,7 @@ export interface Controllers {
   flashcard: FlashcardController;
   seedDeck: SeedDeckController;
   stats: StatsController;
+  imageSearch: ImageSearchController;
 }
 
 export function buildRouter(c: Controllers, tokens: TokenService): Router {
@@ -42,7 +44,9 @@ export function buildRouter(c: Controllers, tokens: TokenService): Router {
   router.get('/flashcards', c.flashcard.list);
   router.get('/flashcards/:id', validate({ params: idParams }), c.flashcard.get);
   router.put('/flashcards/:id', validate({ params: idParams, body: updateFlashcardBody }), c.flashcard.update);
+  router.patch('/flashcards/:id/photo', validate({ params: idParams, body: updatePhotoBody }), c.flashcard.updatePhoto);
   router.post('/flashcards', validate({ body: createFlashcardBody }), c.flashcard.create);
+  router.get('/image-search', validate({ query: imageSearchQuery }), c.imageSearch.search);
 
   return router;
 }

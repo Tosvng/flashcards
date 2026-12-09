@@ -51,6 +51,15 @@ export const updateFlashcardBody = createFlashcardBody.extend({
   photoUrl: z.union([z.literal(''), z.url().max(2000)]),
 });
 
+export const updatePhotoBody = z.object({
+  photoUrl: z.url().max(2000),
+});
+
+export const imageSearchQuery = z.object({
+  q: z.string().trim().min(1).max(100),
+  page: z.coerce.number().int().min(1).max(20).default(1),
+});
+
 export const seedDeckParams = z.object({
   id: z.string().min(1).max(100),
 });
